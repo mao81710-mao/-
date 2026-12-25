@@ -1,0 +1,138 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>盤點掃碼</title>
+<style>
+  body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#fff}
+  #top{display:flex;gap:8px;padding:8px;align-items:center}
+  #top b{flex:1}
+  button{font-size:16px;padding:10px 14px;border:0;border-radius:8px;background:#2a7;color:#fff}
+  button.g{background:#555}
+  #cam{position:relative;height:260px;background:#000;overflow:hidden}
+  video{width:100%;height:100%;object-fit:cover}
+  #box{position:absolute;left:10%;right:10%;top:25%;bottom:25%;border:2px solid #0f0;border-radius:8px;pointer-events:none}
+  #flash{position:absolute;inset:0;background:#0f06;opacity:0;transition:opacity .25s;pointer-events:none}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid #333;font-size:17px}
+  li span:last-child{font-weight:bold;font-size:22px}
+</style>
+</head>
+<body>
+<div id="top">
+  <b id="stat">品項 0 / 總數 0</b>
+  <button id="start">開始</button>
+  <button class="g" id="clear">清除</button>
+  <button id="exp">匯出</button>
+</div>
+<div id="cam"><video id="v" playsinline muted></video><div id="box"></div><div id="flash"></div></div>
+<ul id="list"></ul>
+
+<script type="module">
+import { readBarcodes } from "https://esm.sh/zxing-wasm@2/reader";
+
+const FORMATS = ["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","QRCode","DataMatrix"];
+const COOLDOWN = 1200;
+const v = document.getElementById("v");
+const cv = document.createElement("canvas");
+const ctx = cv.getContext("2d", { willReadFrequently: true });
+let records = JSON.parse(localStorage.getItem("records") || "[]");
+let last = "", lastT = 0, busy = false, running = false;
+let actx;
+
+function beep(){
+  if(!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = 1500; g.gain.value = 0.2;
+  o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + 0.08);
+}
+function flash(){
+  const f = document.getElementById("flash");
+  f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 120);
+}
+function render(){
+  const total = records.reduce((s, r) => s + r.qty, 0);
+  document.getElementById("stat").textContent = `品項 ${records.length} / 總數 ${total}`;
+  document.getElementById("list").innerHTML = records.map(
+    (r, i) => `<li data-i="${i}"><span>${r.code}<br><small>${r.format}</small></span><span>${r.qty}</span></li>`
+  ).join("");
+  localStorage.setItem("records", JSON.stringify(records));
+}
+function add(code, format){
+  const now = Date.now();
+  if(code === last && now - lastT < COOLDOWN){ lastT = now; return; }
+  last = code; lastT = now;
+  const i = records.findIndex(r => r.code === code);
+  if(i >= 0){ const r = records.splice(i, 1)[0]; r.qty++; r.time = new Date().toISOString(); records.unshift(r); }
+  else records.unshift({ code, format, qty: 1, time: new Date().toISOString() });
+  beep(); flash(); render();
+}
+
+async function loop(){
+  if(!running) return;
+  if(!busy && v.videoWidth){
+    busy = true;
+    const vw = v.videoWidth, vh = v.videoHeight;
+    const sw = Math.round(vw * 0.8), sh = Math.round(vh * 0.5);
+    const sx = Math.round(vw * 0.1), sy = Math.round(vh * 0.25);
+    cv.width = sw; cv.height = sh;
+    ctx.drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
+    try{
+      const res = await readBarcodes(ctx.getImageData(0, 0, sw, sh), {
+        formats: FORMATS, tryHarder: true, maxNumberOfSymbols: 1
+      });
+      if(res.length && res[0].text) add(res[0].text, res[0].format);
+    }catch(e){ console.error(e); }
+    busy = false;
+  }
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("start").onclick = async () => {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume();
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+    audio: false
+  });
+  v.srcObject = stream;
+  await v.play();
+  try{ await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: "continuous" }] }); }catch(e){}
+  running = true; loop();
+};
+
+document.getElementById("clear").onclick = () => {
+  if(confirm("清除全部紀錄？")){ records = []; last = ""; render(); }
+};
+
+document.getElementById("list").onclick = e => {
+  const li = e.target.closest("li"); if(!li) return;
+  const r = records[li.dataset.i];
+  const n = prompt(`${r.code}\n輸入新數量（0 = 刪除）`, r.qty);
+  if(n === null) return;
+  const q = parseInt(n);
+  if(isNaN(q)) return;
+  if(q <= 0) records.splice(li.dataset.i, 1); else r.qty = q;
+  render();
+};
+
+document.getElementById("exp").onclick = async () => {
+  if(!records.length) return;
+  const esc = s => `"${String(s).replace(/"/g, '""')}"`;
+  const rows = [["條碼","數量","格式","最後掃描時間"], ...records.map(r => [r.code, r.qty, r.format, r.time])];
+  const csv = "\uFEFF" + rows.map(r => r.map(esc).join(",")).join("\r\n");
+  const name = `inventory_${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}.csv`;
+  const file = new File([csv], name, { type: "text/csv" });
+  if(navigator.canShare && navigator.canShare({ files: [file] })){
+    try{ await navigator.share({ files: [file], title: "盤點資料" }); return; }catch(e){ if(e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = name; a.click();
+};
+
+render();
+</script>
+</body>
+</html>
