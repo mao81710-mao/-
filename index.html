@@ -6,13 +6,16 @@
 <title>盤點掃碼</title>
 <style>
   body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#fff}
-  #top{display:flex;gap:8px;padding:8px 8px 4px;align-items:center}
-  #top b{flex:1;font-size:15px}
-  #row2{display:flex;gap:8px;padding:0 8px 8px;align-items:center;justify-content:flex-end}
-  #limitInfo{font-size:14px;color:#fc6}
+  #top{display:flex;gap:8px;padding:8px;align-items:flex-start;justify-content:space-between}
+  #left{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  #left b{font-size:15px}
+  #right{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .btns{display:flex;gap:8px}
+  #limitInfo{font-size:13px;color:#fc6}
   button{font-size:16px;padding:10px 14px;border:0;border-radius:8px;background:#2a7;color:#fff}
   button.g{background:#555}
   button.o{background:#c70;font-size:14px;padding:8px 12px}
+  button.r{background:#a22;font-size:14px;padding:8px 12px}
   #cam{position:relative;height:240px;background:#000;overflow:hidden}
   video{width:100%;height:100%;object-fit:cover}
   #box{position:absolute;left:10%;right:10%;top:25%;bottom:25%;border:2px solid #0f0;border-radius:8px;pointer-events:none}
@@ -26,25 +29,38 @@
   #nav #cur{flex:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#222;border-radius:8px;font-size:12px;color:#aaa}
   #nav #cur strong{font-size:30px;color:#fff;line-height:1.1}
   ul{list-style:none;margin:0;padding:0}
-  li{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #333;font-size:17px}
-  li small{color:#9ad}
+  li{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #333}
+  li .sku{flex:1.3;font-size:18px;font-weight:bold;word-break:break-all}
+  li .sku.none{color:#777;font-weight:normal;font-size:14px}
+  li .code{flex:1;font-size:14px;color:#9ad;word-break:break-all}
+  li .qty{min-width:44px;text-align:right;font-weight:bold;font-size:24px}
   li.bad{background:#5a1010;border-left:6px solid #f22}
-  li.bad small{color:#fbb}
-  li span:last-child{font-weight:bold;font-size:22px}
+  li.bad .code{color:#fbb}
+  #modal{display:none;position:fixed;inset:0;background:#000a;z-index:10;align-items:center;justify-content:center}
+  #modal.show{display:flex}
+  #mbox{background:#2a2a2a;border-radius:12px;padding:20px;width:80%;max-width:360px}
+  #mmsg{font-size:17px;line-height:1.5;margin-bottom:16px;white-space:pre-line}
+  #mbtn{display:flex;gap:10px}
+  #mbtn button{flex:1}
 </style>
 </head>
 <body>
 <div id="top">
-  <b id="stat"></b>
-  <button id="start">開始</button>
-  <button class="g" id="clear">清除</button>
-  <button id="exp">匯出</button>
+  <div id="left">
+    <b id="stat"></b>
+    <button class="r" id="renew">重開新單</button>
+  </div>
+  <div id="right">
+    <div class="btns">
+      <button id="start">開始</button>
+      <button class="g" id="clear">清除</button>
+      <button id="exp">匯出</button>
+    </div>
+    <span id="limitInfo"></span>
+    <button class="o" id="limit">盤點前幾碼限制</button>
+  </div>
 </div>
-<div id="row2">
-  <span id="limitInfo"></span>
-  <button class="o" id="limit">盤點前幾碼限制</button>
-</div>
-<div id="cam" class="">
+<div id="cam">
   <video id="v" playsinline muted></video>
   <div id="box"></div><div id="flash"></div>
   <div id="lockMsg">品號不符，已鎖定。請刪除紅色項目</div>
@@ -56,6 +72,11 @@
 </div>
 <ul id="list"></ul>
 
+<div id="modal"><div id="mbox">
+  <div id="mmsg"></div>
+  <div id="mbtn"><button id="myes">是</button><button class="g" id="mno">否</button></div>
+</div></div>
+
 <script type="module">
 import { readBarcodes } from "https://esm.sh/zxing-wasm@2/reader";
 import * as XLSX from "https://esm.sh/xlsx@0.18.5";
@@ -63,7 +84,8 @@ import * as XLSX from "https://esm.sh/xlsx@0.18.5";
 const FORMATS = ["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","QRCode","DataMatrix"];
 const COOLDOWN = 1200;
 const CONFIRM_FRAMES = 2;
-const CONFIRM_WINDOW = 800;
+const CONFIRM_WINDOW = 900;
+const MIN_INTERVAL = 90;
 
 const v = document.getElementById("v");
 const camEl = document.getElementById("cam");
@@ -73,16 +95,29 @@ const ctx = cv.getContext("2d", { willReadFrequently: true });
 let boxes = JSON.parse(localStorage.getItem("boxes") || "{}");
 let cur = parseInt(localStorage.getItem("cur") || "1");
 let prefix = localStorage.getItem("prefix") || "";
-let skuMap = JSON.parse(localStorage.getItem("skuMap") || "{}"); // { "條碼": "品號" }
+let skuMap = JSON.parse(localStorage.getItem("skuMap") || "{}");
 window.setSkuMap = m => { skuMap = m; localStorage.setItem("skuMap", JSON.stringify(m)); render(); };
 
-let last = "", lastT = 0, busy = false, running = false, actx;
+let last = "", lastT = 0, busy = false, running = false, actx, wake = null, lastDecode = 0;
 let pending = { code: "", count: 0, t: 0 };
 
 const rec = () => boxes[cur] || (boxes[cur] = []);
 const skuOf = r => skuMap[r.code] || "";
 const isBad = r => prefix && skuOf(r) && !skuOf(r).startsWith(prefix);
 const isLocked = () => (boxes[cur] || []).some(isBad);
+
+function ask(msg, yes = "是", no = "否"){
+  return new Promise(res => {
+    const m = document.getElementById("modal");
+    document.getElementById("mmsg").textContent = msg;
+    const y = document.getElementById("myes"), n = document.getElementById("mno");
+    y.textContent = yes; n.textContent = no;
+    m.classList.add("show");
+    const done = val => { m.classList.remove("show"); y.onclick = n.onclick = null; res(val); };
+    y.onclick = () => done(true);
+    n.onclick = () => done(false);
+  });
+}
 
 function gtinOk(text, format){
   if(!/^\d+$/.test(text)) return true;
@@ -94,6 +129,26 @@ function gtinOk(text, format){
   let s = 0;
   d.reverse().forEach((x, i) => s += x * (i % 2 === 0 ? 3 : 1));
   return (10 - (s % 10)) % 10 === chk;
+}
+
+function inFrame(pos, sw, sh){
+  if(!pos) return true;
+  const mx = sw * 0.03, my = sh * 0.06;
+  return [pos.topLeft, pos.topRight, pos.bottomRight, pos.bottomLeft]
+    .every(p => p && p.x >= mx && p.x <= sw - mx && p.y >= my && p.y <= sh - my);
+}
+
+function getCrop(){
+  const cw = camEl.clientWidth, ch = camEl.clientHeight;
+  const vw = v.videoWidth, vh = v.videoHeight;
+  const scale = Math.max(cw / vw, ch / vh);
+  const ox = (vw * scale - cw) / 2, oy = (vh * scale - ch) / 2;
+  return {
+    sx: Math.round((cw * 0.1 + ox) / scale),
+    sy: Math.round((ch * 0.25 + oy) / scale),
+    sw: Math.round((cw * 0.8) / scale),
+    sh: Math.round((ch * 0.5) / scale)
+  };
 }
 
 function beep(freq = 1500, dur = 0.08){
@@ -122,7 +177,9 @@ function render(){
   document.getElementById("list").innerHTML = list.map((r, i) => {
     const sku = skuOf(r);
     return `<li class="${isBad(r) ? "bad" : ""}" data-i="${i}">
-      <span>${r.code}${sku ? `<br><small>${sku}</small>` : ""}</span><span>${r.qty}</span></li>`;
+      <span class="sku ${sku ? "" : "none"}">${sku || "（無品號資料）"}</span>
+      <span class="code">${r.code}</span>
+      <span class="qty">${r.qty}</span></li>`;
   }).join("");
   camEl.classList.toggle("locked", isLocked());
   save();
@@ -141,18 +198,15 @@ function add(code, format){
   if(i >= 0){ r = list.splice(i, 1)[0]; r.qty++; r.time = new Date().toISOString(); }
   else r = { code, format, qty: 1, time: new Date().toISOString() };
   list.unshift(r);
-  if(isBad(r)){ beep(300, 0.4); } else { beep(); }
+  if(isBad(r)) beep(300, 0.4); else beep();
   flash(); render();
 }
-
 function accept(text, format){
   const now = Date.now();
   if(!gtinOk(text, format)) return;
   if(pending.code === text && now - pending.t < CONFIRM_WINDOW){
     pending.count++; pending.t = now;
-  } else {
-    pending = { code: text, count: 1, t: now };
-  }
+  } else pending = { code: text, count: 1, t: now };
   if(pending.count >= CONFIRM_FRAMES){
     pending = { code: "", count: 0, t: 0 };
     add(text, format);
@@ -161,27 +215,24 @@ function accept(text, format){
 
 async function loop(){
   if(!running) return;
-  if(!busy && v.videoWidth && !isLocked()){
-    busy = true;
-    const vw = v.videoWidth, vh = v.videoHeight;
-    const sw = Math.round(vw * 0.8), sh = Math.round(vh * 0.5);
-    const sx = Math.round(vw * 0.1), sy = Math.round(vh * 0.25);
+  const now = performance.now();
+  if(!busy && v.videoWidth && !isLocked() && now - lastDecode >= MIN_INTERVAL){
+    busy = true; lastDecode = now;
+    const { sx, sy, sw, sh } = getCrop();
     cv.width = sw; cv.height = sh;
     ctx.drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
     try{
       const res = await readBarcodes(ctx.getImageData(0, 0, sw, sh), {
         formats: FORMATS, tryHarder: true, maxNumberOfSymbols: 1
       });
-      if(res.length && res[0].text) accept(res[0].text, res[0].format);
+      if(res.length && res[0].text && inFrame(res[0].position, sw, sh)) accept(res[0].text, res[0].format);
     }catch(e){ console.error(e); }
     busy = false;
   }
   requestAnimationFrame(loop);
 }
 
-document.getElementById("start").onclick = async () => {
-  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-  actx.resume();
+async function startCamera(){
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     audio: false
@@ -189,8 +240,27 @@ document.getElementById("start").onclick = async () => {
   v.srcObject = stream;
   await v.play();
   try{ await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: "continuous" }] }); }catch(e){}
+}
+async function getWake(){
+  try{ if("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); }catch(e){}
+}
+
+document.getElementById("start").onclick = async () => {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume();
+  try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+  await startCamera();
+  await getWake();
   if(!running){ running = true; loop(); }
 };
+
+document.addEventListener("visibilitychange", async () => {
+  if(document.visibilityState !== "visible" || !running) return;
+  await getWake();
+  const t = v.srcObject && v.srcObject.getVideoTracks()[0];
+  if(!t || t.readyState !== "live"){ try{ await startCamera(); }catch(e){} }
+  else if(v.paused){ try{ await v.play(); }catch(e){} }
+});
 
 document.getElementById("prev").onclick = () => gotoBox(cur - 1);
 document.getElementById("next").onclick = () => gotoBox(cur + 1);
@@ -220,7 +290,7 @@ document.getElementById("list").onclick = e => {
     }
     return;
   }
-  const n = prompt(`${r.code}\n輸入新數量（0 = 刪除）`, r.qty);
+  const n = prompt(`${skuOf(r) || r.code}\n輸入新數量（0 = 刪除）`, r.qty);
   if(n === null) return;
   const q = parseInt(n);
   if(isNaN(q)) return;
@@ -228,12 +298,12 @@ document.getElementById("list").onclick = e => {
   render();
 };
 
-document.getElementById("exp").onclick = async () => {
+async function exportXlsx(){
   const nos = Object.keys(boxes).filter(k => boxes[k].length).map(Number).sort((a, b) => a - b);
-  if(!nos.length){ alert("目前沒有資料"); return; }
+  if(!nos.length){ alert("目前沒有資料"); return false; }
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 12);
   let base = prompt("輸入 Excel 檔名（不用加 .xlsx）", `盤點_${stamp}`);
-  if(base === null) return;
+  if(base === null) return false;
   base = base.trim().replace(/\.xlsx$/i, "").replace(/[\\\/:*?"<>|]/g, "_") || `盤點_${stamp}`;
 
   const wb = XLSX.utils.book_new();
@@ -249,10 +319,29 @@ document.getElementById("exp").onclick = async () => {
   const fname = `${base}.xlsx`;
   const file = new File([buf], fname, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   if(navigator.canShare && navigator.canShare({ files: [file] })){
-    try{ await navigator.share({ files: [file], title: base }); return; }catch(e){ if(e.name === "AbortError") return; }
+    try{ await navigator.share({ files: [file], title: base }); return true; }
+    catch(e){ if(e.name === "AbortError") return false; }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(file); a.download = fname; a.click();
+  return true;
+}
+document.getElementById("exp").onclick = () => { exportXlsx(); };
+
+document.getElementById("renew").onclick = async () => {
+  const hasData = Object.values(boxes).some(l => l.length);
+  if(hasData){
+    const wantExport = await ask("當前資料是否匯出？");
+    if(wantExport){
+      const ok = await exportXlsx();
+      if(!ok) return;
+    } else {
+      const sure = await ask("確定重開新單？\n（全部資料將清空且無法救回）");
+      if(!sure) return;
+    }
+  }
+  boxes = {}; cur = 1; last = ""; pending = { code: "", count: 0, t: 0 };
+  render();
 };
 
 render();
