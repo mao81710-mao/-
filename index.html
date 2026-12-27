@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -6,73 +6,162 @@
 <title>盤點掃碼</title>
 <style>
   body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#fff}
-  #top{display:flex;gap:8px;padding:8px;align-items:center}
-  #top b{flex:1}
+  #top{display:flex;gap:8px;padding:8px 8px 4px;align-items:center}
+  #top b{flex:1;font-size:15px}
+  #row2{display:flex;gap:8px;padding:0 8px 8px;align-items:center;justify-content:flex-end}
+  #limitInfo{font-size:14px;color:#fc6}
   button{font-size:16px;padding:10px 14px;border:0;border-radius:8px;background:#2a7;color:#fff}
   button.g{background:#555}
-  #cam{position:relative;height:260px;background:#000;overflow:hidden}
+  button.o{background:#c70;font-size:14px;padding:8px 12px}
+  #cam{position:relative;height:240px;background:#000;overflow:hidden}
   video{width:100%;height:100%;object-fit:cover}
   #box{position:absolute;left:10%;right:10%;top:25%;bottom:25%;border:2px solid #0f0;border-radius:8px;pointer-events:none}
+  #cam.locked #box{border:4px solid #f22}
+  #cam.locked video{filter:grayscale(.6) brightness(.6)}
+  #lockMsg{display:none;position:absolute;left:0;right:0;bottom:0;background:#d22;color:#fff;text-align:center;padding:8px;font-size:16px;font-weight:bold}
+  #cam.locked #lockMsg{display:block}
   #flash{position:absolute;inset:0;background:#0f06;opacity:0;transition:opacity .25s;pointer-events:none}
+  #nav{display:flex;align-items:stretch;gap:8px;padding:8px;background:#1b1b1b}
+  #nav button{flex:1;background:#36c;font-size:17px}
+  #nav #cur{flex:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#222;border-radius:8px;font-size:12px;color:#aaa}
+  #nav #cur strong{font-size:30px;color:#fff;line-height:1.1}
   ul{list-style:none;margin:0;padding:0}
-  li{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid #333;font-size:17px}
+  li{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #333;font-size:17px}
+  li small{color:#9ad}
+  li.bad{background:#5a1010;border-left:6px solid #f22}
+  li.bad small{color:#fbb}
   li span:last-child{font-weight:bold;font-size:22px}
 </style>
 </head>
 <body>
 <div id="top">
-  <b id="stat">品項 0 / 總數 0</b>
+  <b id="stat"></b>
   <button id="start">開始</button>
   <button class="g" id="clear">清除</button>
   <button id="exp">匯出</button>
 </div>
-<div id="cam"><video id="v" playsinline muted></video><div id="box"></div><div id="flash"></div></div>
+<div id="row2">
+  <span id="limitInfo"></span>
+  <button class="o" id="limit">盤點前幾碼限制</button>
+</div>
+<div id="cam" class="">
+  <video id="v" playsinline muted></video>
+  <div id="box"></div><div id="flash"></div>
+  <div id="lockMsg">品號不符，已鎖定。請刪除紅色項目</div>
+</div>
+<div id="nav">
+  <button id="prev">◀ 上一箱</button>
+  <div id="cur"><span>目前箱號</span><strong id="curNo">1</strong></div>
+  <button id="next">下一箱 ▶</button>
+</div>
 <ul id="list"></ul>
 
 <script type="module">
 import { readBarcodes } from "https://esm.sh/zxing-wasm@2/reader";
+import * as XLSX from "https://esm.sh/xlsx@0.18.5";
 
 const FORMATS = ["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","QRCode","DataMatrix"];
 const COOLDOWN = 1200;
+const CONFIRM_FRAMES = 2;
+const CONFIRM_WINDOW = 800;
+
 const v = document.getElementById("v");
+const camEl = document.getElementById("cam");
 const cv = document.createElement("canvas");
 const ctx = cv.getContext("2d", { willReadFrequently: true });
-let records = JSON.parse(localStorage.getItem("records") || "[]");
-let last = "", lastT = 0, busy = false, running = false;
-let actx;
 
-function beep(){
+let boxes = JSON.parse(localStorage.getItem("boxes") || "{}");
+let cur = parseInt(localStorage.getItem("cur") || "1");
+let prefix = localStorage.getItem("prefix") || "";
+let skuMap = JSON.parse(localStorage.getItem("skuMap") || "{}"); // { "條碼": "品號" }
+window.setSkuMap = m => { skuMap = m; localStorage.setItem("skuMap", JSON.stringify(m)); render(); };
+
+let last = "", lastT = 0, busy = false, running = false, actx;
+let pending = { code: "", count: 0, t: 0 };
+
+const rec = () => boxes[cur] || (boxes[cur] = []);
+const skuOf = r => skuMap[r.code] || "";
+const isBad = r => prefix && skuOf(r) && !skuOf(r).startsWith(prefix);
+const isLocked = () => (boxes[cur] || []).some(isBad);
+
+function gtinOk(text, format){
+  if(!/^\d+$/.test(text)) return true;
+  const need = { "EAN-13": 13, "EAN-8": 8, "UPC-A": 12 }[format];
+  if(!need) return true;
+  if(text.length !== need) return false;
+  const d = text.split("").map(Number);
+  const chk = d.pop();
+  let s = 0;
+  d.reverse().forEach((x, i) => s += x * (i % 2 === 0 ? 3 : 1));
+  return (10 - (s % 10)) % 10 === chk;
+}
+
+function beep(freq = 1500, dur = 0.08){
   if(!actx) return;
   const o = actx.createOscillator(), g = actx.createGain();
-  o.frequency.value = 1500; g.gain.value = 0.2;
+  o.frequency.value = freq; g.gain.value = 0.2;
   o.connect(g); g.connect(actx.destination);
-  o.start(); o.stop(actx.currentTime + 0.08);
+  o.start(); o.stop(actx.currentTime + dur);
 }
 function flash(){
   const f = document.getElementById("flash");
   f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 120);
 }
+function save(){
+  localStorage.setItem("boxes", JSON.stringify(boxes));
+  localStorage.setItem("cur", String(cur));
+  localStorage.setItem("prefix", prefix);
+}
 function render(){
-  const total = records.reduce((s, r) => s + r.qty, 0);
-  document.getElementById("stat").textContent = `品項 ${records.length} / 總數 ${total}`;
-  document.getElementById("list").innerHTML = records.map(
-    (r, i) => `<li data-i="${i}"><span>${r.code}<br><small>${r.format}</small></span><span>${r.qty}</span></li>`
-  ).join("");
-  localStorage.setItem("records", JSON.stringify(records));
+  const list = boxes[cur] || [];
+  const boxTotal = list.reduce((s, r) => s + r.qty, 0);
+  const all = Object.values(boxes).reduce((s, l) => s + l.reduce((a, r) => a + r.qty, 0), 0);
+  document.getElementById("curNo").textContent = cur;
+  document.getElementById("stat").textContent = `本箱 ${list.length}項/${boxTotal}件｜全部 ${all}件`;
+  document.getElementById("limitInfo").textContent = prefix ? `限制：${prefix}` : "";
+  document.getElementById("list").innerHTML = list.map((r, i) => {
+    const sku = skuOf(r);
+    return `<li class="${isBad(r) ? "bad" : ""}" data-i="${i}">
+      <span>${r.code}${sku ? `<br><small>${sku}</small>` : ""}</span><span>${r.qty}</span></li>`;
+  }).join("");
+  camEl.classList.toggle("locked", isLocked());
+  save();
+}
+function gotoBox(n){
+  if(!Number.isInteger(n) || n < 1) return;
+  cur = n; last = ""; pending = { code: "", count: 0, t: 0 }; render();
 }
 function add(code, format){
   const now = Date.now();
   if(code === last && now - lastT < COOLDOWN){ lastT = now; return; }
   last = code; lastT = now;
-  const i = records.findIndex(r => r.code === code);
-  if(i >= 0){ const r = records.splice(i, 1)[0]; r.qty++; r.time = new Date().toISOString(); records.unshift(r); }
-  else records.unshift({ code, format, qty: 1, time: new Date().toISOString() });
-  beep(); flash(); render();
+  const list = rec();
+  const i = list.findIndex(r => r.code === code);
+  let r;
+  if(i >= 0){ r = list.splice(i, 1)[0]; r.qty++; r.time = new Date().toISOString(); }
+  else r = { code, format, qty: 1, time: new Date().toISOString() };
+  list.unshift(r);
+  if(isBad(r)){ beep(300, 0.4); } else { beep(); }
+  flash(); render();
+}
+
+function accept(text, format){
+  const now = Date.now();
+  if(!gtinOk(text, format)) return;
+  if(pending.code === text && now - pending.t < CONFIRM_WINDOW){
+    pending.count++; pending.t = now;
+  } else {
+    pending = { code: text, count: 1, t: now };
+  }
+  if(pending.count >= CONFIRM_FRAMES){
+    pending = { code: "", count: 0, t: 0 };
+    add(text, format);
+  }
 }
 
 async function loop(){
   if(!running) return;
-  if(!busy && v.videoWidth){
+  if(!busy && v.videoWidth && !isLocked()){
     busy = true;
     const vw = v.videoWidth, vh = v.videoHeight;
     const sw = Math.round(vw * 0.8), sh = Math.round(vh * 0.5);
@@ -83,7 +172,7 @@ async function loop(){
       const res = await readBarcodes(ctx.getImageData(0, 0, sw, sh), {
         formats: FORMATS, tryHarder: true, maxNumberOfSymbols: 1
       });
-      if(res.length && res[0].text) add(res[0].text, res[0].format);
+      if(res.length && res[0].text) accept(res[0].text, res[0].format);
     }catch(e){ console.error(e); }
     busy = false;
   }
@@ -100,36 +189,70 @@ document.getElementById("start").onclick = async () => {
   v.srcObject = stream;
   await v.play();
   try{ await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: "continuous" }] }); }catch(e){}
-  running = true; loop();
+  if(!running){ running = true; loop(); }
+};
+
+document.getElementById("prev").onclick = () => gotoBox(cur - 1);
+document.getElementById("next").onclick = () => gotoBox(cur + 1);
+document.getElementById("cur").onclick = () => {
+  const n = prompt("跳到箱號", cur);
+  if(n !== null) gotoBox(parseInt(n));
+};
+
+document.getElementById("limit").onclick = () => {
+  const n = prompt("輸入盤點商品品號的開頭數字（例如 645）\n輸入 0 或留空 = 取消限制", prefix);
+  if(n === null) return;
+  const t = n.trim();
+  prefix = (t === "" || t === "0") ? "" : t;
+  render();
 };
 
 document.getElementById("clear").onclick = () => {
-  if(confirm("清除全部紀錄？")){ records = []; last = ""; render(); }
+  if(confirm(`清除第 ${cur} 箱的紀錄？`)){ delete boxes[cur]; last = ""; render(); }
 };
 
 document.getElementById("list").onclick = e => {
   const li = e.target.closest("li"); if(!li) return;
-  const r = records[li.dataset.i];
+  const list = rec(), r = list[li.dataset.i];
+  if(isBad(r)){
+    if(confirm(`品號 ${skuOf(r)} 不符合開頭 ${prefix}\n刪除此筆並解除鎖定？`)){
+      list.splice(li.dataset.i, 1); last = ""; render();
+    }
+    return;
+  }
   const n = prompt(`${r.code}\n輸入新數量（0 = 刪除）`, r.qty);
   if(n === null) return;
   const q = parseInt(n);
   if(isNaN(q)) return;
-  if(q <= 0) records.splice(li.dataset.i, 1); else r.qty = q;
+  if(q <= 0) list.splice(li.dataset.i, 1); else r.qty = q;
   render();
 };
 
 document.getElementById("exp").onclick = async () => {
-  if(!records.length) return;
-  const esc = s => `"${String(s).replace(/"/g, '""')}"`;
-  const rows = [["條碼","數量","格式","最後掃描時間"], ...records.map(r => [r.code, r.qty, r.format, r.time])];
-  const csv = "\uFEFF" + rows.map(r => r.map(esc).join(",")).join("\r\n");
-  const name = `inventory_${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}.csv`;
-  const file = new File([csv], name, { type: "text/csv" });
+  const nos = Object.keys(boxes).filter(k => boxes[k].length).map(Number).sort((a, b) => a - b);
+  if(!nos.length){ alert("目前沒有資料"); return; }
+  const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 12);
+  let base = prompt("輸入 Excel 檔名（不用加 .xlsx）", `盤點_${stamp}`);
+  if(base === null) return;
+  base = base.trim().replace(/\.xlsx$/i, "").replace(/[\\\/:*?"<>|]/g, "_") || `盤點_${stamp}`;
+
+  const wb = XLSX.utils.book_new();
+  for(const n of nos){
+    const rows = [["條碼","數量","最後掃描時間"],
+      ...boxes[n].slice().reverse().map(r => [r.code, r.qty, r.time])];
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{ wch: 26 }, { wch: 8 }, { wch: 26 }];
+    const name = String(n).replace(/[:\\\/?*\[\]]/g, "_").slice(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  }
+  const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+  const fname = `${base}.xlsx`;
+  const file = new File([buf], fname, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   if(navigator.canShare && navigator.canShare({ files: [file] })){
-    try{ await navigator.share({ files: [file], title: "盤點資料" }); return; }catch(e){ if(e.name === "AbortError") return; }
+    try{ await navigator.share({ files: [file], title: base }); return; }catch(e){ if(e.name === "AbortError") return; }
   }
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(file); a.download = name; a.click();
+  a.href = URL.createObjectURL(file); a.download = fname; a.click();
 };
 
 render();
