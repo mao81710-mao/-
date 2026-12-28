@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="color-scheme" content="dark">
 <title>盤點掃碼</title>
 <style>
   *{box-sizing:border-box}
+  html{background:#0b0e14;color-scheme:dark}
   html,body{margin:0;height:100%}
   body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#fff;
-    background:radial-gradient(ellipse at top,#1a2230 0%,#0b0e14 60%,#07090d 100%);
+    background:radial-gradient(ellipse at top,#1a2230 0%,#0b0e14 60%,#07090d 100%) #0b0e14;
     display:flex;flex-direction:column;height:100dvh;overflow:hidden;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -31,33 +34,34 @@
   #clear{background:linear-gradient(180deg,#e7700a,#a34100);border-color:#f93}
   #exp{background:linear-gradient(180deg,#27324a,#18202f);border-color:#3b4a66}
 
-  #limitRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 10px 0}
-  #skuStatus{font-size:12px;color:#8a94a8;min-width:0}
-  #skuStatus.err{color:#f66}
-  #limit{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:1.5px solid #3b4a66;
+  #limitRow{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px 10px 0}
+  #skuStatus{display:none;font-size:12px;color:#f66;min-width:0;flex:1}
+  #skuStatus.err{display:block}
+  #limit{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;border:1.5px solid #3b4a66;
     background:linear-gradient(180deg,#27324a,#18202f);color:#fff;font-weight:600;font-size:clamp(13px,3.8vw,16px);flex:none}
   #limit .badge{background:#fc6;color:#222;border-radius:6px;padding:1px 7px;font-size:.85em}
 
-  #nav{display:flex;align-items:stretch;padding:14px 10px 0;gap:0}
-  #nav button.side{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+  #nav{display:flex;align-items:stretch;padding:8px 10px 0;gap:0}
+  #nav button.side{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
     background:linear-gradient(180deg,#242d3e,#161d29);border:1px solid #2f3a4f;color:#fff;
-    font-size:clamp(14px,4.3vw,18px);font-weight:600;padding:14px 6px;min-width:0}
-  #prev{border-radius:14px 0 0 10px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
-  #next{border-radius:0 14px 10px 0;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}
+    font-size:clamp(13px,3.9vw,16px);font-weight:600;padding:8px 6px;min-width:0}
+  #nav button.side svg{width:1.1em;height:1.1em}
+  #prev{border-radius:12px 0 0 8px;clip-path:polygon(0 0,100% 0,90% 100%,0 100%)}
+  #next{border-radius:0 12px 8px 0;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
   #cur{flex:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:linear-gradient(180deg,#1b2230,#10151e);border-top:1px solid #2f3a4f;
-    border-radius:0 0 12px 12px;margin:0 -2px;z-index:1;color:#cdd;font-size:clamp(12px,3.4vw,14px)}
-  #cur strong{font-size:clamp(26px,8vw,34px);color:#fff;line-height:1.1}
+    border-radius:0 0 10px 10px;margin:0 -2px;z-index:1;color:#cdd;font-size:11px;line-height:1.1;padding:4px 0}
+  #cur strong{font-size:clamp(20px,6vw,26px);color:#fff;line-height:1.05}
 
-  #cam{position:relative;margin:12px 10px 0;aspect-ratio:2/1;border-radius:16px;border:2px solid #cfd3da;
+  #cam{position:relative;margin:10px 10px 0;aspect-ratio:1.7/1;border-radius:16px;border:2px solid #cfd3da;
     overflow:hidden;background:#000;flex:none}
-  video{width:100%;height:100%;object-fit:cover;display:block}
-  .c{position:absolute;width:9%;max-width:36px;aspect-ratio:1;border:0 solid #fff;pointer-events:none}
-  .c.tl{left:4%;top:7%;border-width:3px 0 0 3px}
-  .c.tr{right:4%;top:7%;border-width:3px 3px 0 0}
-  .c.bl{left:4%;bottom:7%;border-width:0 0 3px 3px}
-  .c.br{right:4%;bottom:7%;border-width:0 3px 3px 0}
-  #cross{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);pointer-events:none}
+  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .c{position:absolute;width:9%;max-width:36px;aspect-ratio:1;border:0 solid #fff;pointer-events:none;z-index:2}
+  .c.tl{left:4%;top:5%;border-width:3px 0 0 3px}
+  .c.tr{right:4%;top:5%;border-width:3px 3px 0 0}
+  .c.bl{left:4%;bottom:5%;border-width:0 0 3px 3px}
+  .c.br{right:4%;bottom:5%;border-width:0 3px 3px 0}
+  #cross{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
   #cross:before,#cross:after{content:"";position:absolute;background:#fff}
   #cross:before{left:0;right:0;top:50%;height:2px;margin-top:-1px}
   #cross:after{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
@@ -66,14 +70,15 @@
   #cam.locked #cross:before,#cam.locked #cross:after{background:#f33}
   #cam.locked video{filter:grayscale(.6) brightness(.6)}
   #lockMsg{display:none;position:absolute;left:0;right:0;bottom:0;background:#d22;text-align:center;padding:6px;
-    font-size:clamp(13px,3.8vw,16px);font-weight:bold}
+    font-size:clamp(13px,3.8vw,16px);font-weight:bold;z-index:3}
   #cam.locked #lockMsg{display:block}
-  #flash{position:absolute;inset:0;background:#0f06;opacity:0;transition:opacity .25s;pointer-events:none}
+  #flash{position:absolute;inset:0;background:#0f06;opacity:0;transition:opacity .25s;pointer-events:none;z-index:2}
 
-  #resWrap{flex:1;min-height:0;display:flex;flex-direction:column;margin:14px 10px 10px}
-  #tab{align-self:flex-start;display:flex;align-items:center;gap:8px;padding:8px 22px 8px 14px;
+  #resWrap{flex:1;min-height:0;display:flex;flex-direction:column;margin:10px 10px 10px}
+  #tab{align-self:flex-start;display:flex;align-items:center;gap:6px;padding:4px 14px 4px 10px;
     background:linear-gradient(180deg,#1c2330,#121820);border:1px solid #2b3445;border-bottom:0;
-    border-radius:12px 12px 0 0;font-weight:700;font-size:clamp(14px,4vw,16px)}
+    border-radius:10px 10px 0 0;font-weight:700;font-size:13px}
+  #tab svg{width:1em;height:1em}
   #list{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:0;
     background:#06080c;border:1px solid #2b3445;border-radius:0 12px 12px 12px;-webkit-overflow-scrolling:touch}
   li{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #1d2430}
@@ -84,16 +89,29 @@
   li.bad{background:#4a0e0e;border-left:6px solid #f22}
   li.bad .code{color:#fbb}
 
-  #modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;align-items:center;justify-content:center}
-  #modal.show{display:flex}
-  #mbox{background:#202733;border:1px solid #38445c;border-radius:14px;padding:20px;width:84%;max-width:360px}
+  #modal,#emodal{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center}
+  #modal{z-index:12}
+  #emodal{z-index:10}
+  #modal.show,#emodal.show{display:flex}
+  .box{background:#202733;border:1px solid #38445c;border-radius:14px;padding:20px;width:84%;max-width:360px}
   #mmsg{font-size:17px;line-height:1.5;margin-bottom:16px;white-space:pre-line}
   #mpw{display:none;width:100%;font-size:18px;padding:10px;margin-bottom:14px;border-radius:8px;
     border:1px solid #38445c;background:#10151e;color:#fff}
   #mpw.show{display:block}
-  #mbtn{display:flex;gap:10px}
-  #mbtn button{flex:1;font-size:16px;padding:12px;border:0;border-radius:10px;background:#2a7;color:#fff}
-  #mbtn button.g{background:#555}
+  .row{display:flex;gap:10px}
+  .row button{flex:1;font-size:16px;padding:12px;border:0;border-radius:10px;background:#2a7;color:#fff}
+  .row button.g{background:#555}
+
+  #ehead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+  #etitle{min-width:0}
+  #etitle strong{display:block;font-size:18px;word-break:break-all}
+  #etitle small{display:block;color:#9ad;font-size:13px;word-break:break-all;margin-top:2px}
+  #etrash{flex:none;width:44px;height:44px;border-radius:10px;border:1.5px solid #f55;background:#4a0e0e;color:#ff5a5a;
+    display:flex;align-items:center;justify-content:center;padding:0}
+  #etrash svg{width:24px;height:24px}
+  #elabel{font-size:13px;color:#aab;margin-bottom:6px}
+  #eqty{width:100%;font-size:26px;font-weight:bold;text-align:center;padding:10px;margin-bottom:16px;border-radius:10px;
+    border:1px solid #38445c;background:#10151e;color:#fff}
 </style>
 </head>
 <body>
@@ -140,10 +158,20 @@
   <ul id="list"></ul>
 </div>
 
-<div id="modal"><div id="mbox">
+<div id="emodal"><div class="box">
+  <div id="ehead">
+    <div id="etitle"><strong id="etsku"></strong><small id="etcode"></small></div>
+    <button id="etrash" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+  </div>
+  <div id="elabel">數量</div>
+  <input id="eqty" type="number" inputmode="numeric" min="1" step="1">
+  <div class="row"><button id="eok">確定</button><button class="g" id="ecancel">取消</button></div>
+</div></div>
+
+<div id="modal"><div class="box">
   <div id="mmsg"></div>
   <input id="mpw" type="password" inputmode="text" autocomplete="off" autocapitalize="off">
-  <div id="mbtn"><button id="myes">是</button><button class="g" id="mno">否</button></div>
+  <div class="row"><button id="myes">是</button><button class="g" id="mno">否</button></div>
 </div></div>
 
 <script type="module">
@@ -156,7 +184,7 @@ const COOLDOWN = 1200;
 const CONFIRM_FRAMES = 2;
 const CONFIRM_WINDOW = 900;
 const MIN_INTERVAL = 90;
-const SCAN = { l: 0.04, t: 0.07 };
+const SCAN = { l: 0.04, t: 0.05 };
 
 const v = document.getElementById("v");
 const camEl = document.getElementById("cam");
@@ -208,7 +236,7 @@ async function idbSet(k, val){
 function setSkuStatus(text, err = false){
   skuInfo = { text, err };
   const el = document.getElementById("skuStatus");
-  el.textContent = text;
+  el.textContent = err ? text : "";
   el.classList.toggle("err", err);
 }
 
@@ -322,6 +350,36 @@ function askPassword(msg){
     y.onclick = () => done(pw.value || null);
     n.onclick = () => done(null);
     pw.onkeydown = e => { if(e.key === "Enter") done(pw.value || null); };
+  });
+}
+
+function openEdit(r){
+  return new Promise(res => {
+    const m = document.getElementById("emodal");
+    const inp = document.getElementById("eqty");
+    const sku = skuOf(r);
+    document.getElementById("etsku").textContent = sku || r.code;
+    document.getElementById("etcode").textContent = sku ? r.code : "（無品號資料）";
+    inp.value = r.qty;
+    m.classList.add("show");
+    setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const close = val => {
+      m.classList.remove("show");
+      document.getElementById("eok").onclick = document.getElementById("ecancel").onclick =
+        document.getElementById("etrash").onclick = inp.onkeydown = null;
+      res(val);
+    };
+    document.getElementById("eok").onclick = () => {
+      const q = parseInt(inp.value);
+      if(!(q >= 1)){ inp.focus(); return; }
+      close(q);
+    };
+    document.getElementById("ecancel").onclick = () => close(null);
+    document.getElementById("etrash").onclick = async () => {
+      const yes = await ask("是否刪除這品項？", "是", "否");
+      close(yes ? "del" : null);
+    };
+    inp.onkeydown = e => { if(e.key === "Enter") document.getElementById("eok").onclick(); };
   });
 }
 
@@ -493,20 +551,19 @@ document.getElementById("clear").onclick = () => {
   if(confirm(`清除第 ${cur} 箱的紀錄？`)){ delete boxes[cur]; last = ""; render(); }
 };
 
-document.getElementById("list").onclick = e => {
+document.getElementById("list").onclick = async e => {
   const li = e.target.closest("li"); if(!li) return;
   const list = rec(), r = list[li.dataset.i];
+  if(!r) return;
   if(isBad(r)){
-    if(confirm(`品號 ${skuOf(r)} 不符合開頭 ${prefix}\n刪除此筆並解除鎖定？`)){
-      list.splice(li.dataset.i, 1); last = ""; render();
-    }
+    const yes = await ask(`品號 ${skuOf(r)} 不符合開頭 ${prefix}\n刪除此筆並解除鎖定？`, "是", "否");
+    if(yes){ const k = list.indexOf(r); if(k >= 0) list.splice(k, 1); last = ""; render(); }
     return;
   }
-  const n = prompt(`${skuOf(r) || r.code}\n輸入新數量（0 = 刪除）`, r.qty);
-  if(n === null) return;
-  const q = parseInt(n);
-  if(isNaN(q)) return;
-  if(q <= 0) list.splice(li.dataset.i, 1); else r.qty = q;
+  const out = await openEdit(r);
+  const k = list.indexOf(r);
+  if(out === "del"){ if(k >= 0) list.splice(k, 1); last = ""; }
+  else if(typeof out === "number") r.qty = out;
   render();
 };
 
