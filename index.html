@@ -31,9 +31,11 @@
   #clear{background:linear-gradient(180deg,#e7700a,#a34100);border-color:#f93}
   #exp{background:linear-gradient(180deg,#27324a,#18202f);border-color:#3b4a66}
 
-  #limitRow{display:flex;justify-content:flex-end;padding:10px 10px 0}
+  #limitRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 10px 0}
+  #skuStatus{font-size:12px;color:#8a94a8;min-width:0}
+  #skuStatus.err{color:#f66}
   #limit{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:1.5px solid #3b4a66;
-    background:linear-gradient(180deg,#27324a,#18202f);color:#fff;font-weight:600;font-size:clamp(13px,3.8vw,16px)}
+    background:linear-gradient(180deg,#27324a,#18202f);color:#fff;font-weight:600;font-size:clamp(13px,3.8vw,16px);flex:none}
   #limit .badge{background:#fc6;color:#222;border-radius:6px;padding:1px 7px;font-size:.85em}
 
   #nav{display:flex;align-items:stretch;padding:14px 10px 0;gap:0}
@@ -86,6 +88,9 @@
   #modal.show{display:flex}
   #mbox{background:#202733;border:1px solid #38445c;border-radius:14px;padding:20px;width:84%;max-width:360px}
   #mmsg{font-size:17px;line-height:1.5;margin-bottom:16px;white-space:pre-line}
+  #mpw{display:none;width:100%;font-size:18px;padding:10px;margin-bottom:14px;border-radius:8px;
+    border:1px solid #38445c;background:#10151e;color:#fff}
+  #mpw.show{display:block}
   #mbtn{display:flex;gap:10px}
   #mbtn button{flex:1;font-size:16px;padding:12px;border:0;border-radius:10px;background:#2a7;color:#fff}
   #mbtn button.g{background:#555}
@@ -108,6 +113,7 @@
 </div>
 
 <div id="limitRow">
+  <span id="skuStatus"></span>
   <button id="limit">
     <svg class="f" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zm-1.2 14L7 12.2l1.4-1.4 2.4 2.4 4.8-4.8 1.4 1.4z"/></svg>
     <span>盤點品號限制</span><span class="badge" id="badge" hidden></span>
@@ -136,6 +142,7 @@
 
 <div id="modal"><div id="mbox">
   <div id="mmsg"></div>
+  <input id="mpw" type="password" inputmode="text" autocomplete="off" autocapitalize="off">
   <div id="mbtn"><button id="myes">是</button><button class="g" id="mno">否</button></div>
 </div></div>
 
@@ -143,6 +150,7 @@
 import { readBarcodes } from "https://esm.sh/zxing-wasm@2/reader";
 import * as XLSX from "https://esm.sh/xlsx@0.18.5";
 
+const SKU_URL = "sku.enc";
 const FORMATS = ["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","QRCode","DataMatrix"];
 const COOLDOWN = 1200;
 const CONFIRM_FRAMES = 2;
@@ -158,16 +166,132 @@ const ctx = cv.getContext("2d", { willReadFrequently: true });
 let boxes = JSON.parse(localStorage.getItem("boxes") || "{}");
 let cur = parseInt(localStorage.getItem("cur") || "1");
 let prefix = localStorage.getItem("prefix") || "";
-let skuMap = JSON.parse(localStorage.getItem("skuMap") || "{}");
-window.setSkuMap = m => { skuMap = m; localStorage.setItem("skuMap", JSON.stringify(m)); render(); };
+
+let skuMap = new Map();
+let skuInfo = { text: "品號資料載入中…", err: false };
 
 let last = "", lastT = 0, busy = false, running = false, actx, wake = null, lastDecode = 0;
 let pending = { code: "", count: 0, t: 0 };
 
+const norm = s => String(s).trim().replace(/^0+/, "");
 const rec = () => boxes[cur] || (boxes[cur] = []);
-const skuOf = r => skuMap[r.code] || "";
+const skuOf = r => skuMap.get(norm(r.code)) || "";
 const isBad = r => prefix && skuOf(r) && !skuOf(r).startsWith(prefix);
 const isLocked = () => (boxes[cur] || []).some(isBad);
+
+function idb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("inv", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k){
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const q = db.transaction("kv").objectStore("kv").get(k);
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function idbSet(k, val){
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(val, k);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+function setSkuStatus(text, err = false){
+  skuInfo = { text, err };
+  const el = document.getElementById("skuStatus");
+  el.textContent = text;
+  el.classList.toggle("err", err);
+}
+
+async function decryptSku(buf, pw){
+  const u = new Uint8Array(buf);
+  if(u.length < 33 || new TextDecoder().decode(u.slice(0, 4)) !== "SKU1"){
+    const e = new Error("sku.enc 格式錯誤"); e.fmt = true; throw e;
+  }
+  const salt = u.slice(4, 20), iv = u.slice(20, 32), ct = u.slice(32);
+  const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" },
+    km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+}
+
+function parseSku(buf){
+  const wb = XLSX.read(new Uint8Array(buf), { type: "array", dense: true });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+  const head = (rows[0] || []).map(x => String(x).trim());
+  const iSku = head.indexOf("品號"), iBar = head.indexOf("條碼");
+  if(iSku < 0 || iBar < 0) throw new Error("找不到「品號」或「條碼」欄位");
+  const entries = [];
+  for(let i = 1; i < rows.length; i++){
+    const r = rows[i];
+    let b = r[iBar], s = r[iSku];
+    if(b === "" || b == null || s === "" || s == null) continue;
+    if(typeof b === "number") b = b.toFixed(0);
+    b = String(b).trim(); s = String(s).trim();
+    if(b && s) entries.push([b, s]);
+  }
+  return { entries, rows: rows.length - 1 };
+}
+
+function buildMap(entries){
+  const m = new Map();
+  for(const [b, s] of entries) m.set(norm(b), s);
+  skuMap = m;
+}
+
+async function loadSku(force = false){
+  setSkuStatus("品號資料載入中…");
+  let cached = null;
+  try{ cached = await idbGet("sku"); }catch(e){}
+  try{
+    const res = await fetch(SKU_URL, { cache: "no-cache" });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const enc = await res.arrayBuffer();
+    const sig = (res.headers.get("etag") || res.headers.get("last-modified") || "") + "|" + enc.byteLength;
+    if(!force && cached && cached.sig === sig){
+      buildMap(cached.entries);
+      setSkuStatus(`品號資料 ${skuMap.size.toLocaleString()} 筆`);
+    } else {
+      let plain = null, msg = "品號資料有更新，請輸入密碼";
+      while(!plain){
+        const pw = await askPassword(msg);
+        if(pw === null) throw new Error("未輸入密碼");
+        setSkuStatus("解密中…");
+        await new Promise(r => setTimeout(r, 50));
+        try{ plain = await decryptSku(enc, pw); }
+        catch(e){
+          if(e.fmt) throw e;
+          msg = "密碼錯誤，請重新輸入";
+        }
+      }
+      setSkuStatus("品號資料解析中，請稍候…");
+      await new Promise(r => setTimeout(r, 60));
+      const { entries, rows } = parseSku(plain);
+      buildMap(entries);
+      try{ await idbSet("sku", { sig, entries, rows, at: Date.now() }); }catch(e){}
+      setSkuStatus(`品號資料 ${skuMap.size.toLocaleString()} 筆（共 ${rows.toLocaleString()} 列）`);
+    }
+  }catch(e){
+    if(cached){
+      buildMap(cached.entries);
+      setSkuStatus(`使用上次的品號資料 ${skuMap.size.toLocaleString()} 筆（無法更新：${e.message}）`, true);
+    } else {
+      setSkuStatus(`品號資料載入失敗：${e.message}`, true);
+    }
+  }
+  render();
+}
 
 function ask(msg, yes = "是", no = "否"){
   return new Promise(res => {
@@ -179,6 +303,25 @@ function ask(msg, yes = "是", no = "否"){
     const done = val => { m.classList.remove("show"); y.onclick = n.onclick = null; res(val); };
     y.onclick = () => done(true);
     n.onclick = () => done(false);
+  });
+}
+function askPassword(msg){
+  return new Promise(res => {
+    const m = document.getElementById("modal");
+    const pw = document.getElementById("mpw");
+    document.getElementById("mmsg").textContent = msg;
+    const y = document.getElementById("myes"), n = document.getElementById("mno");
+    y.textContent = "確定"; n.textContent = "取消"; n.style.display = "";
+    pw.value = ""; pw.classList.add("show");
+    m.classList.add("show");
+    setTimeout(() => pw.focus(), 50);
+    const done = val => {
+      m.classList.remove("show"); pw.classList.remove("show"); pw.value = "";
+      y.onclick = n.onclick = pw.onkeydown = null; res(val);
+    };
+    y.onclick = () => done(pw.value || null);
+    n.onclick = () => done(null);
+    pw.onkeydown = e => { if(e.key === "Enter") done(pw.value || null); };
   });
 }
 
@@ -327,7 +470,10 @@ document.addEventListener("visibilitychange", async () => {
   else if(v.paused){ try{ await v.play(); }catch(e){} }
 });
 
-document.getElementById("gear").onclick = () => ask("設定功能尚未加入", "好", null);
+document.getElementById("gear").onclick = async () => {
+  const again = await ask(`${skuInfo.text}\n\n要重新載入品號資料嗎？（需要輸入密碼）`, "重新載入", "關閉");
+  if(again) await loadSku(true);
+};
 document.getElementById("prev").onclick = () => gotoBox(cur - 1);
 document.getElementById("next").onclick = () => gotoBox(cur + 1);
 document.getElementById("cur").onclick = () => {
@@ -411,6 +557,7 @@ document.getElementById("renew").onclick = async () => {
 };
 
 render();
+loadSku();
 </script>
 </body>
 </html>
