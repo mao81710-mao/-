@@ -17,51 +17,52 @@
   svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
   svg.f{fill:currentColor;stroke:none}
 
-  #bar{margin:8px 10px 0;display:flex;align-items:center;gap:10px;padding:10px 14px;
-    background:linear-gradient(180deg,#1c2330,#121820);border:1px solid #2b3445;border-radius:14px;
-    font-size:clamp(13px,4vw,16px);font-weight:600}
-  #bar .sep{width:1px;height:20px;background:#44506a}
-  #bar #stat{flex:1;display:flex;gap:10px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden}
-  #gear{background:none;border:0;color:#fff;padding:4px;display:flex}
-  #gear svg{width:26px;height:26px}
+  #bar{margin:6px 10px 0;display:flex;align-items:center;gap:8px;padding:4px 10px;
+    background:linear-gradient(180deg,#1c2330,#121820);border:1px solid #2b3445;border-radius:10px;
+    font-size:clamp(12px,3.5vw,14px);font-weight:600}
+  #bar .sep{width:1px;height:14px;background:#44506a}
+  #bar #stat{flex:1;display:flex;gap:8px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden}
+  #bar #logo{width:18px;height:18px}
+  #gear{background:none;border:0;color:#fff;padding:2px;display:flex}
+  #gear svg{width:20px;height:20px}
 
-  #btns{display:flex;gap:8px;padding:12px 10px 0}
+  #btns{display:flex;gap:8px;padding:8px 10px 0}
   #btns button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;
-    padding:12px 4px;border-radius:10px;border:1.5px solid;color:#fff;font-weight:700;
-    font-size:clamp(13px,3.9vw,16px);white-space:nowrap}
+    padding:10px 4px;border-radius:10px;border:1.5px solid;color:#fff;font-weight:700;
+    font-size:clamp(13px,3.8vw,15px);white-space:nowrap}
   #renew{background:linear-gradient(180deg,#e32,#a00);border-color:#f66;box-shadow:0 0 10px #f224}
   #start{background:linear-gradient(180deg,#1a7a2c,#0d4a1a);border-color:#2c4}
   #clear{background:linear-gradient(180deg,#e7700a,#a34100);border-color:#f93}
   #exp{background:linear-gradient(180deg,#27324a,#18202f);border-color:#3b4a66}
 
-  #limitRow{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px 10px 0}
+  #limitRow{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:6px 10px 0}
   #skuStatus{display:none;font-size:12px;color:#f66;min-width:0;flex:1}
   #skuStatus.err{display:block}
-  #limit{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;border:1.5px solid #3b4a66;
-    background:linear-gradient(180deg,#27324a,#18202f);color:#fff;font-weight:600;font-size:clamp(13px,3.8vw,16px);flex:none}
+  #limit{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;border:1.5px solid #3b4a66;
+    background:linear-gradient(180deg,#27324a,#18202f);color:#fff;font-weight:600;font-size:clamp(12px,3.6vw,15px);flex:none}
   #limit .badge{background:#fc6;color:#222;border-radius:6px;padding:1px 7px;font-size:.85em}
 
-  #nav{display:flex;align-items:stretch;padding:8px 10px 0;gap:0}
+  #nav{display:flex;align-items:stretch;padding:6px 10px 0;gap:0}
   #nav button.side{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
     background:linear-gradient(180deg,#242d3e,#161d29);border:1px solid #2f3a4f;color:#fff;
-    font-size:clamp(13px,3.9vw,16px);font-weight:600;padding:8px 6px;min-width:0}
+    font-size:clamp(13px,3.8vw,15px);font-weight:600;padding:6px 6px;min-width:0}
   #nav button.side svg{width:1.1em;height:1.1em}
   #prev{border-radius:12px 0 0 8px;clip-path:polygon(0 0,100% 0,90% 100%,0 100%)}
   #next{border-radius:0 12px 12px 8px;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
   #cur{flex:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:linear-gradient(180deg,#1b2230,#10151e);border-top:1px solid #2f3a4f;
-    border-radius:0 0 10px 10px;margin:0 -2px;z-index:1;color:#cdd;font-size:11px;line-height:1.1;padding:4px 0}
-  #cur strong{font-size:clamp(20px,6vw,26px);color:#fff;line-height:1.05}
+    border-radius:0 0 10px 10px;margin:0 -2px;z-index:1;color:#cdd;font-size:10px;line-height:1.05;padding:3px 0}
+  #cur strong{font-size:clamp(18px,5.5vw,24px);color:#fff;line-height:1.05}
 
-  #cam{position:relative;margin:10px 10px 0;aspect-ratio:1.7/1;border-radius:16px;border:2px solid #cfd3da;
+  #cam{position:relative;margin:8px 10px 0;aspect-ratio:1.5/1;border-radius:16px;border:2px solid #cfd3da;
     overflow:hidden;background:#000;flex:none;
     touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
   .c{position:absolute;width:9%;max-width:36px;aspect-ratio:1;border:0 solid #fff;pointer-events:none;z-index:2}
-  .c.tl{left:4%;top:5%;border-width:3px 0 0 3px}
-  .c.tr{right:4%;top:5%;border-width:3px 3px 0 0}
-  .c.bl{left:4%;bottom:5%;border-width:0 0 3px 3px}
-  .c.br{right:4%;bottom:5%;border-width:0 3px 3px 0}
+  .c.tl{left:3%;top:4%;border-width:3px 0 0 3px}
+  .c.tr{right:3%;top:4%;border-width:3px 3px 0 0}
+  .c.bl{left:3%;bottom:4%;border-width:0 0 3px 3px}
+  .c.br{right:3%;bottom:4%;border-width:0 3px 3px 0}
   #cross{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
   #cross:before,#cross:after{content:"";position:absolute;background:#fff}
   #cross:before{left:0;right:0;top:50%;height:2px;margin-top:-1px}
@@ -81,25 +82,30 @@
   #cam.locked #lockMsg{display:block}
   #flash{position:absolute;inset:0;background:#0f06;opacity:0;transition:opacity .25s;pointer-events:none;z-index:2}
 
-  #resWrap{flex:1;min-height:0;display:flex;flex-direction:column;margin:10px 10px 10px}
-  #tab{align-self:flex-start;display:flex;align-items:center;gap:6px;padding:4px 14px 4px 10px;
+  #resWrap{flex:1;min-height:0;display:flex;flex-direction:column;margin:8px 10px 10px}
+  #tabRow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+  #tab{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 10px;
     background:linear-gradient(180deg,#1c2330,#121820);border:1px solid #2b3445;border-bottom:0;
     border-radius:10px 10px 0 0;font-weight:700;font-size:13px}
   #tab svg{width:1em;height:1em}
+  #manual{padding:4px 10px;margin-bottom:3px;border-radius:8px;border:1px solid #b87000;
+    background:linear-gradient(180deg,#8a5200,#5e3700);color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
   #list{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:0;
     background:#06080c;border:1px solid #2b3445;border-radius:0 12px 12px 12px;-webkit-overflow-scrolling:touch}
   li{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #1d2430}
   li .sku{flex:1.3;font-size:clamp(15px,4.4vw,18px);font-weight:bold;word-break:break-all;min-width:0}
   li .sku.none{color:#6b7385;font-weight:normal;font-size:13px}
   li .code{flex:1;font-size:clamp(12px,3.4vw,14px);color:#9ad;word-break:break-all;min-width:0}
+  li .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:#8a5200;color:#fff;font-size:11px}
   li .qty{min-width:40px;text-align:right;font-weight:bold;font-size:clamp(20px,6vw,24px)}
   li.bad{background:#4a0e0e;border-left:6px solid #f22}
   li.bad .code{color:#fbb}
 
-  #modal,#emodal{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center}
+  #modal,#emodal,#mmodal{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center}
   #modal{z-index:12}
+  #mmodal{z-index:11}
   #emodal{z-index:10}
-  #modal.show,#emodal.show{display:flex}
+  #modal.show,#emodal.show,#mmodal.show{display:flex}
   .box{background:#202733;border:1px solid #38445c;border-radius:14px;padding:20px;width:84%;max-width:360px}
   #mmsg{font-size:17px;line-height:1.5;margin-bottom:16px;white-space:pre-line}
   #mpw{display:none;width:100%;font-size:18px;padding:10px;margin-bottom:14px;border-radius:8px;
@@ -116,15 +122,20 @@
   #etrash{flex:none;width:44px;height:44px;border-radius:10px;border:1.5px solid #f55;background:#4a0e0e;color:#ff5a5a;
     display:flex;align-items:center;justify-content:center;padding:0}
   #etrash svg{width:24px;height:24px}
-  #elabel{font-size:13px;color:#aab;margin-bottom:6px}
-  #eqty{width:100%;font-size:26px;font-weight:bold;text-align:center;padding:10px;margin-bottom:16px;border-radius:10px;
+  .lbl{font-size:13px;color:#aab;margin-bottom:6px}
+  #eqty,#mqty{width:100%;font-size:26px;font-weight:bold;text-align:center;padding:10px;margin-bottom:16px;border-radius:10px;
     border:1px solid #38445c;background:#10151e;color:#fff}
+  #mcode{width:100%;font-size:18px;padding:10px;margin-bottom:6px;border-radius:10px;
+    border:1px solid #38445c;background:#10151e;color:#fff}
+  #mhint{min-height:20px;font-size:13px;color:#9ad;margin-bottom:12px;word-break:break-all}
+  #mhint.warn{color:#fc6}
+  #mtitle{font-size:18px;font-weight:bold;margin-bottom:12px}
 </style>
 </head>
 <body>
 
 <div id="bar">
-  <svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
+  <svg id="logo" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
   <span class="sep"></span>
   <div id="stat"></div>
   <button id="gear" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -162,7 +173,10 @@
 </div>
 
 <div id="resWrap">
-  <div id="tab"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg>掃描結果</div>
+  <div id="tabRow">
+    <div id="tab"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg>掃描結果</div>
+    <button id="manual">手動輸入條碼貨品號</button>
+  </div>
   <ul id="list"></ul>
 </div>
 
@@ -171,9 +185,19 @@
     <div id="etitle"><strong id="etsku"></strong><small id="etcode"></small></div>
     <button id="etrash" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
   </div>
-  <div id="elabel">數量</div>
+  <div class="lbl">數量</div>
   <input id="eqty" type="number" inputmode="numeric" min="1" step="1">
   <div class="row"><button id="eok">確定</button><button class="g" id="ecancel">取消</button></div>
+</div></div>
+
+<div id="mmodal"><div class="box">
+  <div id="mtitle">手動輸入</div>
+  <div class="lbl">條碼或品號（例如 65551001001XL）</div>
+  <input id="mcode" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+  <div id="mhint"></div>
+  <div class="lbl">數量</div>
+  <input id="mqty" type="number" inputmode="numeric" min="1" step="1" value="1">
+  <div class="row"><button id="mok">加入</button><button class="g" id="mcancel">取消</button></div>
 </div></div>
 
 <div id="modal"><div class="box">
@@ -187,19 +211,19 @@ import { readBarcodes } from "https://esm.sh/zxing-wasm@2/reader";
 import * as XLSX from "https://esm.sh/xlsx@0.18.5";
 
 const SKU_URL = "sku.enc";
+const CACHE_VER = 3;
 const FORMATS = ["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","QRCode","DataMatrix"];
 const REPEAT_GAP = 500;
-const CONFIRM_FRAMES = 2;
-const CONFIRM_WINDOW = 900;
+const VOTE_WINDOW = 1200;
 const MIN_INTERVAL = 70;
-const SCAN = { l: 0.04, t: 0.05 };
+const SCAN = { l: 0.02, t: 0.03 };
 const VARIANTS_NORMAL = [
   { binarizer: "LocalAverage", stretch: true },
-  { binarizer: "GlobalHistogram", stretch: true }
+  { binarizer: "LocalAverage", stretch: false }
 ];
 const VARIANTS_BOOST = [
   { binarizer: "LocalAverage", stretch: false, minLineCount: 1 },
-  { binarizer: "LocalAverage", stretch: true, minLineCount: 1 },
+  { binarizer: "LocalAverage", stretch: true, minLineCount: 1, denoise: true },
   { binarizer: "GlobalHistogram", stretch: true, minLineCount: 1 }
 ];
 const GTIN_LEN = { EAN13: 13, EAN8: 8, UPCA: 12 };
@@ -215,16 +239,21 @@ let cur = parseInt(localStorage.getItem("cur") || "1");
 let prefix = localStorage.getItem("prefix") || "";
 
 let skuMap = new Map();
+let skuIdx = new Map();
 let skuInfo = { text: "品號資料載入中…", err: false };
 
-let last = "", lastT = 0, busy = false, running = false, actx, wake = null, lastDecode = 0;
-let pending = { code: "", count: 0, t: 0 };
+let last = "", lastSeenT = 0, rearm = true;
+let busy = false, running = false, actx, wake = null, lastDecode = 0;
+let votes = new Map();
 let boost = false, variantIdx = 0;
 
 const norm = s => String(s).trim().replace(/^0+/, "");
 const rec = () => boxes[cur] || (boxes[cur] = []);
-const infoOf = r => skuMap.get(norm(r.code)) || null;
+const infoOf = r => r.noBarcode
+  ? ((skuIdx.get(String(r.code).toUpperCase()) || {}).info || null)
+  : (skuMap.get(norm(r.code)) || null);
 const skuOf = r => { const i = infoOf(r); return i ? i[0] : ""; };
+const keyOf = r => (r.noBarcode ? "S:" : "B:") + (r.noBarcode ? String(r.code).toUpperCase() : norm(r.code));
 const isBad = r => prefix && skuOf(r) && !skuOf(r).startsWith(prefix);
 const isLocked = () => (boxes[cur] || []).some(isBad);
 
@@ -286,19 +315,23 @@ function parseSku(buf){
   const entries = [];
   for(let i = 1; i < rows.length; i++){
     const r = rows[i];
-    let b = r[iBar], s = r[iSku];
-    if(b === "" || b == null || s === "" || s == null) continue;
-    if(typeof b === "number") b = b.toFixed(0);
-    b = String(b).trim(); s = String(s).trim();
-    if(b && s) entries.push([b, s, cell(r, iSty), cell(r, iCol), cell(r, iSiz)]);
+    const s = cell(r, iSku);
+    if(!s) continue;
+    let b = r[iBar];
+    b = (b === "" || b == null) ? "" : (typeof b === "number" ? b.toFixed(0) : String(b).trim());
+    entries.push([b, s, cell(r, iSty), cell(r, iCol), cell(r, iSiz)]);
   }
   return { entries, rows: rows.length - 1 };
 }
 
 function buildMap(entries){
-  const m = new Map();
-  for(const [b, s, st, co, sz] of entries) m.set(norm(b), [s, st || "", co || "", sz || ""]);
-  skuMap = m;
+  const m = new Map(), idx = new Map();
+  for(const [b, s, st, co, sz] of entries){
+    const info = [s, st || "", co || "", sz || ""];
+    idx.set(String(s).toUpperCase(), { barcode: b || "", info });
+    if(b) m.set(norm(b), [s, st || "", co || "", sz || "", b]);
+  }
+  skuMap = m; skuIdx = idx;
 }
 
 async function loadSku(force = false){
@@ -310,9 +343,9 @@ async function loadSku(force = false){
     if(!res.ok) throw new Error("HTTP " + res.status);
     const enc = await res.arrayBuffer();
     const sig = (res.headers.get("etag") || res.headers.get("last-modified") || "") + "|" + enc.byteLength;
-    if(!force && cached && cached.sig === sig && cached.v === 2){
+    if(!force && cached && cached.sig === sig && cached.v === CACHE_VER){
       buildMap(cached.entries);
-      setSkuStatus(`品號資料 ${skuMap.size.toLocaleString()} 筆`);
+      setSkuStatus(`品號資料 ${skuIdx.size.toLocaleString()} 筆（有條碼 ${skuMap.size.toLocaleString()}）`);
     } else {
       let plain = null, msg = "品號資料有更新，請輸入密碼";
       while(!plain){
@@ -330,13 +363,13 @@ async function loadSku(force = false){
       await new Promise(r => setTimeout(r, 60));
       const { entries, rows } = parseSku(plain);
       buildMap(entries);
-      try{ await idbSet("sku", { v: 2, sig, entries, rows, at: Date.now() }); }catch(e){}
-      setSkuStatus(`品號資料 ${skuMap.size.toLocaleString()} 筆（共 ${rows.toLocaleString()} 列）`);
+      try{ await idbSet("sku", { v: CACHE_VER, sig, entries, rows, at: Date.now() }); }catch(e){}
+      setSkuStatus(`品號資料 ${skuIdx.size.toLocaleString()} 筆（有條碼 ${skuMap.size.toLocaleString()}）`);
     }
   }catch(e){
     if(cached){
       buildMap(cached.entries);
-      setSkuStatus(`使用上次的品號資料 ${skuMap.size.toLocaleString()} 筆（無法更新：${e.message}）`, true);
+      setSkuStatus(`使用上次的品號資料 ${skuIdx.size.toLocaleString()} 筆（無法更新：${e.message}）`, true);
     } else {
       setSkuStatus(`品號資料載入失敗：${e.message}`, true);
     }
@@ -382,7 +415,7 @@ function openEdit(r){
     const inp = document.getElementById("eqty");
     const sku = skuOf(r);
     document.getElementById("etsku").textContent = sku || r.code;
-    document.getElementById("etcode").textContent = sku ? r.code : "（無品號資料）";
+    document.getElementById("etcode").textContent = r.noBarcode ? "（無條碼）" : (sku ? r.code : "（無品號資料）");
     inp.value = r.qty;
     m.classList.add("show");
     setTimeout(() => { inp.focus(); inp.select(); }, 50);
@@ -406,6 +439,79 @@ function openEdit(r){
   });
 }
 
+function resolveManual(text){
+  const t = String(text).trim();
+  if(!t) return null;
+  const up = t.toUpperCase();
+  const e = skuIdx.get(up);
+  if(e){
+    return e.barcode
+      ? { code: e.barcode, noBarcode: false, sku: e.info[0] }
+      : { code: e.info[0], noBarcode: true, sku: e.info[0] };
+  }
+  const b = skuMap.get(norm(t)) || skuMap.get(norm(up));
+  if(b) return { code: b[4], noBarcode: false, sku: b[0] };
+  return { code: t, noBarcode: false, unknown: true, sku: "" };
+}
+
+function openManual(){
+  return new Promise(res => {
+    const m = document.getElementById("mmodal");
+    const code = document.getElementById("mcode"), qty = document.getElementById("mqty");
+    const hint = document.getElementById("mhint");
+    code.value = ""; qty.value = 1; hint.textContent = ""; hint.classList.remove("warn");
+    m.classList.add("show");
+    setTimeout(() => code.focus(), 50);
+    const upd = () => {
+      const r = resolveManual(code.value);
+      hint.classList.remove("warn");
+      if(!r){ hint.textContent = ""; return; }
+      if(skuIdx.size === 0){ hint.textContent = "品號資料未載入，無法比對"; hint.classList.add("warn"); return; }
+      if(r.unknown){ hint.textContent = "資料庫查無此條碼／品號"; hint.classList.add("warn"); return; }
+      hint.textContent = r.noBarcode ? `品號 ${r.sku}（此品號無條碼）` : `品號 ${r.sku}｜條碼 ${r.code}`;
+    };
+    code.oninput = upd;
+    const close = val => {
+      m.classList.remove("show");
+      document.getElementById("mok").onclick = document.getElementById("mcancel").onclick = code.oninput = null;
+      res(val);
+    };
+    document.getElementById("mok").onclick = () => {
+      const r = resolveManual(code.value);
+      const q = parseInt(qty.value);
+      if(!r){ code.focus(); return; }
+      if(!(q >= 1)){ qty.focus(); return; }
+      close({ ...r, qty: q });
+    };
+    document.getElementById("mcancel").onclick = () => close(null);
+  });
+}
+
+async function manualAdd(){
+  if(isLocked()){ await ask("目前已鎖定，請先刪除紅色項目", "好", null); return; }
+  const r = await openManual();
+  if(!r) return;
+  if(r.unknown){
+    const ok = await ask(`資料庫查無此條碼／品號：\n${r.code}\n仍要加入嗎？`, "加入", "取消");
+    if(!ok) return;
+  }
+  const list = rec();
+  const probe = { code: r.code, noBarcode: r.noBarcode };
+  const i = list.findIndex(x => keyOf(x) === keyOf(probe));
+  let rec1;
+  if(i >= 0){
+    rec1 = list.splice(i, 1)[0];
+    rec1.qty += r.qty;
+  } else {
+    rec1 = { code: r.code, noBarcode: r.noBarcode, format: "manual", qty: r.qty };
+  }
+  rec1.man = (rec1.man || []).concat([r.qty]);
+  rec1.time = new Date().toISOString();
+  list.unshift(rec1);
+  last = ""; votes.clear();
+  render();
+}
+
 function isGtin(text, format){
   const need = GTIN_LEN[fmtKey(format)];
   return !!need && /^\d+$/.test(text) && text.length === need;
@@ -423,7 +529,7 @@ function gtinOk(text, format){
 
 function inFrame(pos, sw, sh){
   if(!pos) return true;
-  const mx = sw * 0.03, my = sh * 0.06;
+  const mx = sw * 0.025, my = sh * 0.05;
   return [pos.topLeft, pos.topRight, pos.bottomRight, pos.bottomLeft]
     .every(p => p && p.x >= mx && p.x <= sw - mx && p.y >= my && p.y <= sh - my);
 }
@@ -469,11 +575,9 @@ async function decodeFrame(){
   const getSt = () => st || (st = stretch(new ImageData(new Uint8ClampedArray(base.data), sw, sh)));
   const list = boost ? VARIANTS_BOOST : [VARIANTS_NORMAL[variantIdx++ % VARIANTS_NORMAL.length]];
   for(const vt of list){
-    const opts = {
-      formats: FORMATS, tryHarder: true, tryDenoise: true,
-      binarizer: vt.binarizer, maxNumberOfSymbols: 1
-    };
+    const opts = { formats: FORMATS, tryHarder: true, binarizer: vt.binarizer, maxNumberOfSymbols: 1 };
     if(vt.minLineCount) opts.minLineCount = vt.minLineCount;
+    if(vt.denoise) opts.tryDenoise = true;
     const res = await readBarcodes(vt.stretch ? getSt() : base, opts);
     if(res.length && res[0].text && inFrame(res[0].position, sw, sh)) return res[0];
   }
@@ -507,9 +611,11 @@ function render(){
   badge.hidden = !prefix; badge.textContent = prefix;
   document.getElementById("list").innerHTML = list.map((r, i) => {
     const sku = skuOf(r);
+    const codeTxt = r.noBarcode ? "（無條碼）" : r.code;
+    const tag = (r.man && r.man.length) ? `<span class="tag">手動</span>` : "";
     return `<li class="${isBad(r) ? "bad" : ""}" data-i="${i}">
       <span class="sku ${sku ? "" : "none"}">${sku || "（無品號資料）"}</span>
-      <span class="code">${r.code}</span>
+      <span class="code">${codeTxt}${tag}</span>
       <span class="qty">${r.qty}</span></li>`;
   }).join("");
   camEl.classList.toggle("locked", isLocked());
@@ -517,14 +623,14 @@ function render(){
 }
 function gotoBox(n){
   if(!Number.isInteger(n) || n < 1) return;
-  cur = n; last = ""; pending = { code: "", count: 0, t: 0 }; render();
+  cur = n; last = ""; votes.clear(); render();
 }
 function add(code, format){
   const now = Date.now();
-  if(code === last && now - lastT < REPEAT_GAP){ lastT = now; return; }
-  last = code; lastT = now;
+  last = code; lastSeenT = now; rearm = false;
   const list = rec();
-  const i = list.findIndex(r => r.code === code);
+  const probe = { code, noBarcode: false };
+  const i = list.findIndex(r => keyOf(r) === keyOf(probe));
   let r;
   if(i >= 0){ r = list.splice(i, 1)[0]; r.qty++; r.time = new Date().toISOString(); }
   else r = { code, format, qty: 1, time: new Date().toISOString() };
@@ -535,13 +641,19 @@ function add(code, format){
 function accept(text, format){
   const now = Date.now();
   if(!gtinOk(text, format)) return;
-  if(text === last) lastT = now;
-  const need = (boost && isGtin(text, format)) ? 1 : CONFIRM_FRAMES;
-  if(pending.code === text && now - pending.t < CONFIRM_WINDOW){
-    pending.count++; pending.t = now;
-  } else pending = { code: text, count: 1, t: now };
-  if(pending.count >= need){
-    pending = { code: "", count: 0, t: 0 };
+  if(text === last){
+    if(now - lastSeenT >= REPEAT_GAP) rearm = true;
+    lastSeenT = now;
+  }
+  for(const [k, vv] of votes) if(now - vv.t > VOTE_WINDOW) votes.delete(k);
+  const vv = votes.get(text) || { n: 0, t: now };
+  vv.n++; vv.t = now; votes.set(text, vv);
+  const known = skuMap.has(norm(text));
+  const g = isGtin(text, format);
+  const need = known ? (boost ? 1 : 2) : (g ? (boost ? 2 : 3) : 3);
+  if(vv.n >= need){
+    votes.delete(text);
+    if(text === last && !rearm) return;
     add(text, format);
   }
 }
@@ -561,10 +673,18 @@ async function loop(){
   requestAnimationFrame(loop);
 }
 
+async function refocus(){
+  try{
+    const t = v.srcObject && v.srcObject.getVideoTracks()[0];
+    if(t) await t.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+  }catch(e){}
+}
 function setBoost(b){
+  if(boost === b) return;
   boost = b;
   camEl.classList.toggle("boost", b);
-  if(b) pending = { code: "", count: 0, t: 0 };
+  votes.clear();
+  if(b) refocus();
 }
 camEl.addEventListener("pointerdown", e => {
   setBoost(true);
@@ -581,7 +701,7 @@ async function startCamera(){
   });
   v.srcObject = stream;
   await v.play();
-  try{ await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: "continuous" }] }); }catch(e){}
+  await refocus();
 }
 async function getWake(){
   try{ if("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); }catch(e){}
@@ -609,6 +729,7 @@ document.getElementById("gear").onclick = async () => {
   const again = await ask(`${skuInfo.text}\n\n要重新載入品號資料嗎？（需要輸入密碼）`, "重新載入", "關閉");
   if(again) await loadSku(true);
 };
+document.getElementById("manual").onclick = manualAdd;
 document.getElementById("prev").onclick = () => gotoBox(cur - 1);
 document.getElementById("next").onclick = () => gotoBox(cur + 1);
 document.getElementById("cur").onclick = () => {
@@ -625,7 +746,7 @@ document.getElementById("limit").onclick = () => {
 };
 
 document.getElementById("clear").onclick = () => {
-  if(confirm(`清除第 ${cur} 箱的紀錄？`)){ delete boxes[cur]; last = ""; render(); }
+  if(confirm(`清除第 ${cur} 箱的紀錄？`)){ delete boxes[cur]; last = ""; votes.clear(); render(); }
 };
 
 document.getElementById("list").onclick = async e => {
@@ -640,7 +761,10 @@ document.getElementById("list").onclick = async e => {
   const out = await openEdit(r);
   const k = list.indexOf(r);
   if(out === "del"){ if(k >= 0) list.splice(k, 1); last = ""; }
-  else if(typeof out === "number") r.qty = out;
+  else if(typeof out === "number" && out !== r.qty){
+    r.man = (r.man || []).concat([out]);
+    r.qty = out;
+  }
   render();
 };
 
@@ -661,13 +785,14 @@ async function exportXlsx(){
 
   const wb = XLSX.utils.book_new();
   for(const n of nos){
-    const rows = [["條碼","品號","款式代號","顏色代號","尺寸","數量","最後掃描時間"],
+    const rows = [["條碼","品號","款式代號","顏色代號","尺寸","數量","最後掃描時間","備註"],
       ...boxes[n].slice().reverse().map(r => {
         const i = infoOf(r) || ["", "", "", ""];
-        return [r.code, i[0], i[1], i[2], i[3], r.qty, toSerial(r.time)];
+        const note = (r.man && r.man.length) ? r.man.map(q => `手動修改${q}pcs`).join("、") : "";
+        return [r.noBarcode ? "" : r.code, i[0], i[1], i[2], i[3], r.qty, toSerial(r.time), note];
       })];
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{ wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 21 }];
+    ws["!cols"] = [{ wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 21 }, { wch: 24 }];
     const name = String(n).replace(/[:\\\/?*\[\]]/g, "_").slice(0, 31);
     XLSX.utils.book_append_sheet(wb, ws, name);
   }
@@ -696,7 +821,7 @@ document.getElementById("renew").onclick = async () => {
       if(!sure) return;
     }
   }
-  boxes = {}; cur = 1; last = ""; pending = { code: "", count: 0, t: 0 };
+  boxes = {}; cur = 1; last = ""; votes.clear();
   render();
 };
 
