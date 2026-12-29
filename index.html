@@ -54,8 +54,9 @@
   #cur strong{font-size:clamp(20px,6vw,26px);color:#fff;line-height:1.05}
 
   #cam{position:relative;margin:10px 10px 0;aspect-ratio:1.7/1;border-radius:16px;border:2px solid #cfd3da;
-    overflow:hidden;background:#000;flex:none}
-  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    overflow:hidden;background:#000;flex:none;
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
   .c{position:absolute;width:9%;max-width:36px;aspect-ratio:1;border:0 solid #fff;pointer-events:none;z-index:2}
   .c.tl{left:4%;top:5%;border-width:3px 0 0 3px}
   .c.tr{right:4%;top:5%;border-width:3px 3px 0 0}
@@ -65,6 +66,12 @@
   #cross:before,#cross:after{content:"";position:absolute;background:#fff}
   #cross:before{left:0;right:0;top:50%;height:2px;margin-top:-1px}
   #cross:after{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
+  #cam.boost{border-color:#fc0;box-shadow:0 0 14px #fc08}
+  #cam.boost .c{border-color:#fc0}
+  #cam.boost #cross:before,#cam.boost #cross:after{background:#fc0}
+  #boostMsg{display:none;position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#fc0;color:#222;
+    font-weight:bold;font-size:12px;padding:3px 10px;border-radius:10px;z-index:3;pointer-events:none}
+  #cam.boost #boostMsg{display:block}
   #cam.locked{border-color:#f33}
   #cam.locked .c{border-color:#f33}
   #cam.locked #cross:before,#cam.locked #cross:after{background:#f33}
@@ -150,6 +157,7 @@
   <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
   <div id="cross"></div>
   <div id="flash"></div>
+  <div id="boostMsg">強力掃描中</div>
   <div id="lockMsg">品號不符，已鎖定。請刪除紅色項目</div>
 </div>
 
@@ -180,11 +188,22 @@ import * as XLSX from "https://esm.sh/xlsx@0.18.5";
 
 const SKU_URL = "sku.enc";
 const FORMATS = ["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","QRCode","DataMatrix"];
-const COOLDOWN = 1200;
+const REPEAT_GAP = 500;
 const CONFIRM_FRAMES = 2;
 const CONFIRM_WINDOW = 900;
-const MIN_INTERVAL = 90;
+const MIN_INTERVAL = 70;
 const SCAN = { l: 0.04, t: 0.05 };
+const VARIANTS_NORMAL = [
+  { binarizer: "LocalAverage", stretch: true },
+  { binarizer: "GlobalHistogram", stretch: true }
+];
+const VARIANTS_BOOST = [
+  { binarizer: "LocalAverage", stretch: false, minLineCount: 1 },
+  { binarizer: "LocalAverage", stretch: true, minLineCount: 1 },
+  { binarizer: "GlobalHistogram", stretch: true, minLineCount: 1 }
+];
+const GTIN_LEN = { EAN13: 13, EAN8: 8, UPCA: 12 };
+const fmtKey = f => String(f).replace(/[-_\s]/g, "").toUpperCase();
 
 const v = document.getElementById("v");
 const camEl = document.getElementById("cam");
@@ -200,6 +219,7 @@ let skuInfo = { text: "品號資料載入中…", err: false };
 
 let last = "", lastT = 0, busy = false, running = false, actx, wake = null, lastDecode = 0;
 let pending = { code: "", count: 0, t: 0 };
+let boost = false, variantIdx = 0;
 
 const norm = s => String(s).trim().replace(/^0+/, "");
 const rec = () => boxes[cur] || (boxes[cur] = []);
@@ -386,10 +406,13 @@ function openEdit(r){
   });
 }
 
+function isGtin(text, format){
+  const need = GTIN_LEN[fmtKey(format)];
+  return !!need && /^\d+$/.test(text) && text.length === need;
+}
 function gtinOk(text, format){
-  if(!/^\d+$/.test(text)) return true;
-  const need = { "EAN-13": 13, "EAN-8": 8, "UPC-A": 12 }[format];
-  if(!need) return true;
+  const need = GTIN_LEN[fmtKey(format)];
+  if(!need || !/^\d+$/.test(text)) return true;
   if(text.length !== need) return false;
   const d = text.split("").map(Number);
   const chk = d.pop();
@@ -416,6 +439,45 @@ function getCrop(){
     sw: Math.round((cw * (1 - 2 * SCAN.l)) / scale),
     sh: Math.round((ch * (1 - 2 * SCAN.t)) / scale)
   };
+}
+
+function stretch(img){
+  const d = img.data, h = new Uint32Array(256);
+  let n = 0;
+  for(let i = 0; i < d.length; i += 16){
+    h[(d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8]++; n++;
+  }
+  let lo = 0, acc = 0;
+  while(lo < 255 && acc + h[lo] < n * 0.01){ acc += h[lo]; lo++; }
+  let hi = 255; acc = 0;
+  while(hi > 0 && acc + h[hi] < n * 0.01){ acc += h[hi]; hi--; }
+  if(hi - lo < 20) return img;
+  const lut = new Uint8ClampedArray(256), k = 255 / (hi - lo);
+  for(let i = 0; i < 256; i++) lut[i] = (i - lo) * k;
+  for(let i = 0; i < d.length; i += 4){
+    d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]];
+  }
+  return img;
+}
+
+async function decodeFrame(){
+  const { sx, sy, sw, sh } = getCrop();
+  cv.width = sw; cv.height = sh;
+  ctx.drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
+  const base = ctx.getImageData(0, 0, sw, sh);
+  let st = null;
+  const getSt = () => st || (st = stretch(new ImageData(new Uint8ClampedArray(base.data), sw, sh)));
+  const list = boost ? VARIANTS_BOOST : [VARIANTS_NORMAL[variantIdx++ % VARIANTS_NORMAL.length]];
+  for(const vt of list){
+    const opts = {
+      formats: FORMATS, tryHarder: true, tryDenoise: true,
+      binarizer: vt.binarizer, maxNumberOfSymbols: 1
+    };
+    if(vt.minLineCount) opts.minLineCount = vt.minLineCount;
+    const res = await readBarcodes(vt.stretch ? getSt() : base, opts);
+    if(res.length && res[0].text && inFrame(res[0].position, sw, sh)) return res[0];
+  }
+  return null;
 }
 
 function beep(freq = 1500, dur = 0.08){
@@ -459,7 +521,7 @@ function gotoBox(n){
 }
 function add(code, format){
   const now = Date.now();
-  if(code === last && now - lastT < COOLDOWN){ lastT = now; return; }
+  if(code === last && now - lastT < REPEAT_GAP){ lastT = now; return; }
   last = code; lastT = now;
   const list = rec();
   const i = list.findIndex(r => r.code === code);
@@ -473,10 +535,12 @@ function add(code, format){
 function accept(text, format){
   const now = Date.now();
   if(!gtinOk(text, format)) return;
+  if(text === last) lastT = now;
+  const need = (boost && isGtin(text, format)) ? 1 : CONFIRM_FRAMES;
   if(pending.code === text && now - pending.t < CONFIRM_WINDOW){
     pending.count++; pending.t = now;
   } else pending = { code: text, count: 1, t: now };
-  if(pending.count >= CONFIRM_FRAMES){
+  if(pending.count >= need){
     pending = { code: "", count: 0, t: 0 };
     add(text, format);
   }
@@ -485,21 +549,30 @@ function accept(text, format){
 async function loop(){
   if(!running) return;
   const now = performance.now();
-  if(!busy && v.videoWidth && !isLocked() && now - lastDecode >= MIN_INTERVAL){
+  const gap = boost ? 0 : MIN_INTERVAL;
+  if(!busy && v.videoWidth && !isLocked() && now - lastDecode >= gap){
     busy = true; lastDecode = now;
-    const { sx, sy, sw, sh } = getCrop();
-    cv.width = sw; cv.height = sh;
-    ctx.drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
     try{
-      const res = await readBarcodes(ctx.getImageData(0, 0, sw, sh), {
-        formats: FORMATS, tryHarder: true, maxNumberOfSymbols: 1
-      });
-      if(res.length && res[0].text && inFrame(res[0].position, sw, sh)) accept(res[0].text, res[0].format);
+      const r = await decodeFrame();
+      if(r) accept(r.text, r.format);
     }catch(e){ console.error(e); }
     busy = false;
   }
   requestAnimationFrame(loop);
 }
+
+function setBoost(b){
+  boost = b;
+  camEl.classList.toggle("boost", b);
+  if(b) pending = { code: "", count: 0, t: 0 };
+}
+camEl.addEventListener("pointerdown", e => {
+  setBoost(true);
+  try{ camEl.setPointerCapture(e.pointerId); }catch(err){}
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach(t =>
+  camEl.addEventListener(t, () => setBoost(false)));
+camEl.addEventListener("contextmenu", e => e.preventDefault());
 
 async function startCamera(){
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -524,7 +597,8 @@ document.getElementById("start").onclick = async () => {
 };
 
 document.addEventListener("visibilitychange", async () => {
-  if(document.visibilityState !== "visible" || !running) return;
+  if(document.visibilityState !== "visible"){ setBoost(false); return; }
+  if(!running) return;
   await getWake();
   const t = v.srcObject && v.srcObject.getVideoTracks()[0];
   if(!t || t.readyState !== "live"){ try{ await startCamera(); }catch(e){} }
@@ -578,11 +652,11 @@ async function exportXlsx(){
   if(base === null) return false;
   base = base.trim().replace(/\.xlsx$/i, "").replace(/[\\\/:*?"<>|]/g, "_") || `盤點_${stamp}`;
 
-  const p2 = n => String(n).padStart(2, "0");
-  const fmt = iso => {
+  const toSerial = iso => {
     const d = new Date(iso);
     if(isNaN(d)) return "";
-    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+    const ms = Math.round(d.getTime() / 1000) * 1000 - d.getTimezoneOffset() * 60000;
+    return { t: "n", v: ms / 86400000 + 25569, z: "yyyy-mm-dd hh:mm:ss" };
   };
 
   const wb = XLSX.utils.book_new();
@@ -590,10 +664,10 @@ async function exportXlsx(){
     const rows = [["條碼","品號","款式代號","顏色代號","尺寸","數量","最後掃描時間"],
       ...boxes[n].slice().reverse().map(r => {
         const i = infoOf(r) || ["", "", "", ""];
-        return [r.code, i[0], i[1], i[2], i[3], r.qty, fmt(r.time)];
+        return [r.code, i[0], i[1], i[2], i[3], r.qty, toSerial(r.time)];
       })];
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{ wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 20 }];
+    ws["!cols"] = [{ wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 21 }];
     const name = String(n).replace(/[:\\\/?*\[\]]/g, "_").slice(0, 31);
     XLSX.utils.book_append_sheet(wb, ws, name);
   }
