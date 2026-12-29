@@ -47,7 +47,7 @@
     font-size:clamp(13px,3.9vw,16px);font-weight:600;padding:8px 6px;min-width:0}
   #nav button.side svg{width:1.1em;height:1.1em}
   #prev{border-radius:12px 0 0 8px;clip-path:polygon(0 0,100% 0,90% 100%,0 100%)}
-  #next{border-radius:0 12px 8px 0;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
+  #next{border-radius:0 12px 12px 8px;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%)}
   #cur{flex:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:linear-gradient(180deg,#1b2230,#10151e);border-top:1px solid #2f3a4f;
     border-radius:0 0 10px 10px;margin:0 -2px;z-index:1;color:#cdd;font-size:11px;line-height:1.1;padding:4px 0}
@@ -203,7 +203,8 @@ let pending = { code: "", count: 0, t: 0 };
 
 const norm = s => String(s).trim().replace(/^0+/, "");
 const rec = () => boxes[cur] || (boxes[cur] = []);
-const skuOf = r => skuMap.get(norm(r.code)) || "";
+const infoOf = r => skuMap.get(norm(r.code)) || null;
+const skuOf = r => { const i = infoOf(r); return i ? i[0] : ""; };
 const isBad = r => prefix && skuOf(r) && !skuOf(r).startsWith(prefix);
 const isLocked = () => (boxes[cur] || []).some(isBad);
 
@@ -259,7 +260,9 @@ function parseSku(buf){
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
   const head = (rows[0] || []).map(x => String(x).trim());
   const iSku = head.indexOf("品號"), iBar = head.indexOf("條碼");
+  const iSty = head.indexOf("款式代號"), iCol = head.indexOf("顏色代號"), iSiz = head.indexOf("尺寸");
   if(iSku < 0 || iBar < 0) throw new Error("找不到「品號」或「條碼」欄位");
+  const cell = (r, i) => (i < 0 || r[i] == null) ? "" : String(r[i]).trim();
   const entries = [];
   for(let i = 1; i < rows.length; i++){
     const r = rows[i];
@@ -267,14 +270,14 @@ function parseSku(buf){
     if(b === "" || b == null || s === "" || s == null) continue;
     if(typeof b === "number") b = b.toFixed(0);
     b = String(b).trim(); s = String(s).trim();
-    if(b && s) entries.push([b, s]);
+    if(b && s) entries.push([b, s, cell(r, iSty), cell(r, iCol), cell(r, iSiz)]);
   }
   return { entries, rows: rows.length - 1 };
 }
 
 function buildMap(entries){
   const m = new Map();
-  for(const [b, s] of entries) m.set(norm(b), s);
+  for(const [b, s, st, co, sz] of entries) m.set(norm(b), [s, st || "", co || "", sz || ""]);
   skuMap = m;
 }
 
@@ -287,7 +290,7 @@ async function loadSku(force = false){
     if(!res.ok) throw new Error("HTTP " + res.status);
     const enc = await res.arrayBuffer();
     const sig = (res.headers.get("etag") || res.headers.get("last-modified") || "") + "|" + enc.byteLength;
-    if(!force && cached && cached.sig === sig){
+    if(!force && cached && cached.sig === sig && cached.v === 2){
       buildMap(cached.entries);
       setSkuStatus(`品號資料 ${skuMap.size.toLocaleString()} 筆`);
     } else {
@@ -307,7 +310,7 @@ async function loadSku(force = false){
       await new Promise(r => setTimeout(r, 60));
       const { entries, rows } = parseSku(plain);
       buildMap(entries);
-      try{ await idbSet("sku", { sig, entries, rows, at: Date.now() }); }catch(e){}
+      try{ await idbSet("sku", { v: 2, sig, entries, rows, at: Date.now() }); }catch(e){}
       setSkuStatus(`品號資料 ${skuMap.size.toLocaleString()} 筆（共 ${rows.toLocaleString()} 列）`);
     }
   }catch(e){
@@ -575,12 +578,22 @@ async function exportXlsx(){
   if(base === null) return false;
   base = base.trim().replace(/\.xlsx$/i, "").replace(/[\\\/:*?"<>|]/g, "_") || `盤點_${stamp}`;
 
+  const p2 = n => String(n).padStart(2, "0");
+  const fmt = iso => {
+    const d = new Date(iso);
+    if(isNaN(d)) return "";
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  };
+
   const wb = XLSX.utils.book_new();
   for(const n of nos){
-    const rows = [["條碼","數量","最後掃描時間"],
-      ...boxes[n].slice().reverse().map(r => [r.code, r.qty, r.time])];
+    const rows = [["條碼","品號","款式代號","顏色代號","尺寸","數量","最後掃描時間"],
+      ...boxes[n].slice().reverse().map(r => {
+        const i = infoOf(r) || ["", "", "", ""];
+        return [r.code, i[0], i[1], i[2], i[3], r.qty, fmt(r.time)];
+      })];
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{ wch: 26 }, { wch: 8 }, { wch: 26 }];
+    ws["!cols"] = [{ wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 10 }, { wch: 8 }, { wch: 8 }, { wch: 20 }];
     const name = String(n).replace(/[:\\\/?*\[\]]/g, "_").slice(0, 31);
     XLSX.utils.book_append_sheet(wb, ws, name);
   }
